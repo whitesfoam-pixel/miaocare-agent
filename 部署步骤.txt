@@ -1,0 +1,16 @@
+﻿喵护 MiaoCare · Render 部署文件使用说明（Windows）
+
+一、解压本 ZIP，打开解压后的文件夹。
+二、确认能看到 package.json、render.yaml、src、public、config、content、data、tests 等。
+注意：不要再把外层文件夹拖进去；要进入文件夹后按 Ctrl+A 选中里面全部内容。
+三、在 GitHub 新建空仓库（Public，不初始化 README/.gitignore/License）。
+    点击仓库页面的 Add file → Upload files（空仓库也可点 uploading an existing file）。
+    把刚才选中的全部文件和文件夹拖进上传框，等待完成，然后 Commit changes。
+四、Render 用 GitHub 登录 → New → Blueprint → 选择该仓库 → Apply。
+    render.yaml 已配置 Node 22 / free / npm run build:kb / npm start。
+    LLM_API_KEY 留空即可演示，无需填写。
+五、部署显示 Live 后，复制 Service URL，例如 https://xxxx.onrender.com。
+    打开 https://xxxx.onrender.com/api/health，看到 ok:true 即成功。
+    Render 免费服务闲置会休眠，首次打开可能要等几十秒。
+
+本部署文件不含任何密钥、.env、研究草稿或缓存。

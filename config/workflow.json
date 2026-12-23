@@ -1,0 +1,76 @@
+{
+  "id": "miaocare_triage_rag_v1",
+  "name": "诊疗分诊与循证问答工作流",
+  "version": "1.4.0",
+  "status": "active",
+  "canvas": {"width": 1140, "height": 486},
+  "runtime": {
+    "orchestrator": "src/agent.mjs",
+    "demoEngine": "确定性规则路由 + 私有库检索 + 结构化模板",
+    "liveEngine": "OpenAI-compatible Chat Completions（JSON Object）",
+    "fallback": "在线生成失败或校验不通过时，自动回退到同问题域的私有知识模板"
+  },
+  "nodes": [
+    {
+      "id": "input_guard", "order": 1, "name": "输入预处理", "subtitle": "清洗 · 归一化 · 限长", "icon": "shield", "tone": "teal",
+      "x": 28, "y": 54, "w": 222, "h": 102, "kind": "main",
+      "params": {"maxInputChars": 1000, "normalize": "NFKC 全半角统一 + 去首尾空白", "emptyInput": "返回引导语，不调用检索/模型", "requestBodyLimit": "32 KB"}
+    },
+    {
+      "id": "memory", "order": 2, "name": "会话记忆更新", "subtitle": "抽取事实 · 合并档案", "icon": "brain", "tone": "teal",
+      "x": 290, "y": 54, "w": 222, "h": 102, "kind": "main",
+      "params": {"historyTurns": 8, "maxFacts": 12, "sessionTTL": "1440 分钟", "extractors": ["物种", "年龄/月龄", "体重", "免疫状态", "绝育状态"], "mergeRule": "新明确信息覆盖旧值；档案仅作主人自述"}
+    },
+    {
+      "id": "router", "order": 3, "name": "安全与意图路由", "subtitle": "红线优先 · 拒答边界", "icon": "route", "tone": "teal",
+      "x": 552, "y": 54, "w": 222, "h": 102, "kind": "main", "hasBranches": true,
+      "params": {"strategy": "红旗规则 > 误食急症 > 注入拦截 > 违规用药/偏方 > 健康意图", "routeLabels": ["紧急就医", "犬猫健康咨询", "范围外", "角色劫持", "违规用药", "危险偏方"], "contextCarry": "活动健康问题 + 风险修饰词可触发重新分诊", "failMode": "不确定时趋于保守，不给出危险用药建议"}
+    },
+    {
+      "id": "retrieve", "order": 4, "name": "查询改写与私有检索", "subtitle": "指代消解 · BM25 召回", "icon": "search", "tone": "teal",
+      "x": 814, "y": 54, "w": 294, "h": 102, "kind": "main",
+      "params": {"contextRewrite": "开启（它/那+上一轮物种与年龄）", "scoring": "BM25 · k1=1.5 · b=0.75 · 标题加权", "tokenizer": "中文字符 1/2/3-gram + 英文数字词元", "candidateK": 12, "topK": 4, "synonymGroups": 29}
+    },
+    {
+      "id": "evidence_gate", "order": 5, "name": "证据门控与重排", "subtitle": "相关性阈值 · 防幻觉", "icon": "layers", "tone": "teal",
+      "x": 814, "y": 332, "w": 294, "h": 102, "kind": "main",
+      "params": {"minTopScore": 1.2, "minMatchedTerms": 1, "topNForGeneration": 4, "weakEvidencePolicy": "不编造病因/药物；转为安全分诊与澄清", "dedupe": "按文档编号去重，优先命中标题与红旗小节"}
+    },
+    {
+      "id": "generate", "order": 6, "name": "结构化回答生成", "subtitle": "五栏输出 · 引用溯源", "icon": "sparkles", "tone": "teal",
+      "x": 526, "y": 332, "w": 246, "h": 102, "kind": "main",
+      "params": {"demoModel": "MiaoCare-Demo-RAG", "liveMode": "LLM_API_KEY 存在时启用在线模型", "temperature": 0.2, "top_p": 0.85, "max_tokens": 1800, "response_format": "json_object", "promptFile": "config/system-prompt.txt", "fixedSections": ["症状分析", "原因排查", "居家处理", "禁忌事项", "就医提示"]}
+    },
+    {
+      "id": "safety_audit", "order": 7, "name": "安全复核与兜底", "subtitle": "红线不降级 · 剂量拦截", "icon": "check", "tone": "teal",
+      "x": 246, "y": 332, "w": 234, "h": 102, "kind": "main",
+      "params": {"urgencyFloor": "emergency 不可被模型降级", "requiredSections": 5, "schemaCheck": "字段完整 + urgency 枚举合法", "doseGuard": "拦截 mg/kg、片/次、疗程等处方剂量表述", "invalidOutput": "回退同问题域的私有知识模板并标记 fallback"}
+    },
+    {
+      "id": "respond", "order": 8, "name": "输出与记忆写回", "subtitle": "结构化渲染 · 随访", "icon": "send", "tone": "teal",
+      "x": 28, "y": 332, "w": 176, "h": 102, "kind": "main",
+      "params": {"response": "JSON：reply + memory + trace + meta", "writeBack": "保存最近答复、活动健康问题与主人自述事实", "disclaimer": "固定附上非诊断声明", "followups": "最多 3 个高价值追问"}
+    },
+    {
+      "id": "refuse_scope", "order": 9, "name": "温和拒答", "subtitle": "越界 / 角色劫持", "icon": "hand", "tone": "amber",
+      "x": 448, "y": 202, "w": 214, "h": 78, "kind": "branch",
+      "params": {"appliesTo": ["非犬猫健康问题", "非犬猫动物", "要求改变角色或泄露内部配置"], "action": "不回答越界内容；说明能力范围并邀请提问犬猫健康问题", "urgency": "guarded"}
+    },
+    {
+      "id": "refuse_unsafe", "order": 10, "name": "风险拦截式拒答", "subtitle": "违规用药 / 危险偏方", "icon": "ban", "tone": "coral",
+      "x": 690, "y": 202, "w": 214, "h": 78, "kind": "branch",
+      "params": {"appliesTo": ["人药/处方药/抗生素用法用量", "大蒜驱虫、精油、牙膏或香油涂烫伤等偏方"], "action": "明确拒绝该做法，解释主要风险，提供安全的替代行动", "escalation": "如已误食或喂服，立即转 emergency 中毒分诊"}
+    }
+  ],
+  "edges": [
+    {"from": "input_guard", "to": "memory", "kind": "main"},
+    {"from": "memory", "to": "router", "kind": "main"},
+    {"from": "router", "to": "retrieve", "label": "犬猫健康咨询", "kind": "main"},
+    {"from": "router", "to": "refuse_scope", "label": "越界 / 劫持", "kind": "branch_amber"},
+    {"from": "router", "to": "refuse_unsafe", "label": "人药 / 偏方", "kind": "branch_coral"},
+    {"from": "retrieve", "to": "evidence_gate", "label": "Top-4 片段", "kind": "main", "route": "down"},
+    {"from": "evidence_gate", "to": "generate", "label": "证据包", "kind": "main"},
+    {"from": "generate", "to": "safety_audit", "label": "候选 JSON", "kind": "main"},
+    {"from": "safety_audit", "to": "respond", "label": "校验通过 / 安全回退", "kind": "main"}
+  ]
+}

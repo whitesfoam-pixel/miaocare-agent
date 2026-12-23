@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: miaocare-pet-health-agent
+    runtime: node
+    plan: free
+    buildCommand: "npm run build:kb"
+    startCommand: "npm start"
+    envVars:
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.deepseek.com
+      - key: LLM_MODEL
+        value: deepseek-chat
+      - key: NODE_VERSION
+        value: "22"

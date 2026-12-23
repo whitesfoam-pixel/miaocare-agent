@@ -1,0 +1,16 @@
+{
+  "name": "犬猫家庭健康与饲养专项知识库",
+  "version": "1.0.0",
+  "storage": "data/kb.json（由 content/knowledge.mjs 生成）",
+  "chunkUnit": "小节",
+  "tokenizer": "中文字符 1/2/3-gram + 英文/数字词元",
+  "scoring": "BM25（k1=1.5, b=0.75）+ 标题/关键词加权",
+  "topK": 4,
+  "candidateK": 12,
+  "minTopScore": 1.2,
+  "minMatchedTerms": 1,
+  "synonymsEnabled": true,
+  "maxChunkChars": 620,
+  "overlap": 0,
+  "mountStatus": "mounted"
+}

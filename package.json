@@ -1,0 +1,14 @@
+{
+  "name": "miaocare-pet-health-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "喵护 MiaoCare —— 面向家庭犬猫的循证健康咨询与分诊智能体（AIGC 课程期末项目）",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "build:kb": "node scripts/build-kb.mjs",
+    "test": "node --test --test-isolation=none --test-reporter=spec tests/*.test.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
